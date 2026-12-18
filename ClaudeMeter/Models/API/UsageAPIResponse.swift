@@ -102,9 +102,19 @@ extension UsageAPIResponse {
         guard let rawValue else {
             return Date().addingTimeInterval(fallback)
         }
-        guard let date = formatter.date(from: rawValue) else {
-            throw MappingError.missingCriticalField(field: field)
+
+        // Claude API may return either fractional or whole-second ISO8601 timestamps.
+        // ISO8601DateFormatter requires an exact formatOptions match, so try both.
+        if let date = formatter.date(from: rawValue) {
+            return date
         }
-        return date
+
+        let wholeSecondsFormatter = ISO8601DateFormatter()
+        wholeSecondsFormatter.formatOptions = [.withInternetDateTime]
+        if let date = wholeSecondsFormatter.date(from: rawValue) {
+            return date
+        }
+
+        throw MappingError.missingCriticalField(field: field)
     }
 }
